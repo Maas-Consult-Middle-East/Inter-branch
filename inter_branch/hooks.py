@@ -5,7 +5,7 @@ app_description = "Inter-branch receivables, payables, stock transfers and servi
 app_email = "info@enfono.com"
 app_license = "proprietary"
 
-required_apps = ["frappe/erpnext"]
+required_apps = ["frappe/erpnext", "business_unit_allocation"]
 
 # ---------------------------------------------------------------------------
 # Install / migrate

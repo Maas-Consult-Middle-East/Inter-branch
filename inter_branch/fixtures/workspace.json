@@ -358,6 +358,7 @@
     "url": "/user-guide"
    }
   ],
-  "title": "Inter Branch"
+  "title": "Inter Branch",
+  "type": "Workspace"
  }
 ]

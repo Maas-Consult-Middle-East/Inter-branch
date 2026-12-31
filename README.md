@@ -1,7 +1,7 @@
 # Inter Branch
 
 Inter-branch receivables, payables, stock transfers and service settlements for
-ERPNext v15+. A standalone Frappe app: install it on any site that runs a
+ERPNext v15+. A Frappe app requiring Business Unit Allocation: install it on a site that runs a
 single company with several branches and needs each branch's books to stand up
 on their own.
 
@@ -76,6 +76,14 @@ leave both branches' trial balances out by the value of the transfer.
 | Branch tagging | Hook | Fills the Branch dimension on stock documents from the warehouse mapping |
 
 ## Install
+
+Business Unit Allocation v1.0.1 or later is required. Its current release declares
+Frappe and ERPNext v16 compatibility; use a compatible stack when installing.
+
+```bash
+bench get-app business_unit_allocation https://github.com/maasconsult/Business-Unit.git
+bench --site <site> install-app business_unit_allocation
+```
 
 ```bash
 bench get-app https://github.com/EnfonoTech/inter-branch --branch main
