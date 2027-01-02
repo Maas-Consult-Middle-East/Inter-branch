@@ -10,7 +10,9 @@
   "section_break_companies",
   "companies",
   "section_break_related_parties",
+  "configuration_company",
   "related_parties",
+  "business_unit_mappings",
   "section_break_behaviour",
   "handle_direct_stock_entry",
   "auto_tag_branch_from_warehouse",
@@ -48,14 +50,15 @@
   {
    "fieldname": "section_break_related_parties",
    "fieldtype": "Section Break",
-   "label": "Inter-Company Related Parties",
-   "description": "When a submitted Journal Entry debits or credits a Related Party Account, a mirror Journal Entry is posted in the Related Company against its own Related Party Account for this Company. Configure both directions: one row per Company."
+   "label": "Inter-Company Configuration",
+   "description": "Select a company to view and add its account and Business Unit mappings. Configure both directions before saving. Clear the selector to see all companies."
   },
   {
    "fieldname": "related_parties",
    "fieldtype": "Table",
-   "label": "Related Party Accounts",
-   "options": "Inter Company Related Party"
+   "label": "Company Accounts",
+   "options": "Inter Company Related Party",
+   "description": "One row per company pair. Due From must be an Asset ledger; Due To must be a Liability ledger. Both accounts belong to Company."
   },
   {
    "fieldname": "section_break_behaviour",
@@ -143,6 +146,20 @@
    "fieldname": "service_charged_label",
    "fieldtype": "Data",
    "label": "Service Charged Label"
+  },
+  {
+   "fieldname": "configuration_company",
+   "label": "Configure Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "description": "View filter only. Switching company preserves all rows."
+  },
+  {
+   "fieldname": "business_unit_mappings",
+   "label": "Business Unit Mapping",
+   "fieldtype": "Table",
+   "options": "Inter Company Business Unit Mapping",
+   "description": "Map each allocated Business Unit to a related company for the paying company. Multiple units can use the same company accounts."
   }
  ],
  "index_web_pages_for_search": 1,

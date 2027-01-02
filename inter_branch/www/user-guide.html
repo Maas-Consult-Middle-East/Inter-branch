@@ -731,8 +731,8 @@
         <div class="step">
           <div class="step-left"><div class="step-num" style="background:#f0fdf4;color:#166534;">3</div><div class="step-line"></div></div>
           <div class="step-body">
-            <h3>Turn on Enforce Branch Dimension — last</h3>
-            <p>Do this once every warehouse is mapped. It marks Branch mandatory for Balance Sheet and P&amp;L accounts at the GL-posting layer, which is what makes branch statements trustworthy — and what blocks postings that would be untraceable.</p>
+            <h3>Optionally enforce the Branch dimension</h3>
+            <p>Branch is optional by default. Enable this only if every posting must carry a branch, after all warehouses are mapped. It marks Branch mandatory for Balance Sheet and P&amp;L accounts at the GL-posting layer, which is what makes branch statements trustworthy — and what blocks postings that would be untraceable.</p>
           </div>
         </div>
       </div>
@@ -755,6 +755,27 @@
           <tr><td class="field-name">Default Taxes and Charges Template</td><td>Applied to that Delivery Note.</td></tr>
         </tbody>
       </table>
+
+      <h3 style="font-size:15px;font-weight:700;margin:24px 0 6px;">Inter-company account configuration</h3>
+      <ol>
+        <li>Select <strong>Configure Company</strong> in Inter Branch Settings.</li>
+        <li>Use <strong>Add Other Companies</strong>, or add only the related companies you need.</li>
+        <li>In <strong>Company Accounts</strong>, select the company's <strong>Due From Account</strong> (Asset)
+          and <strong>Due To Account</strong> (Liability) for each related company.</li>
+        <li>Switch the selector to the related company and complete its reverse account row before saving.
+          Clearing the selector shows all rows; switching companies does not remove data.</li>
+        <li>In <strong>Business Unit Mapping</strong>, map each allocated unit to its related company.
+          Multiple units can share a company's accounts. Expand account rows for separate party details.</li>
+      </ol>
+      <p>Shared expense allocations use Due From and mirror to Due To in the related company.
+        Manual payable entries use Due To and mirror to Due From. Repayments and reversals use the original
+        account pair with reversed debit/credit; they do not create a new balance on the other account.</p>
+      <p>Submitting the source Journal Entry automatically submits the mirrors, subject to target-company
+        validation. Source cancellation cancels them. Specify <strong>Related Company Account</strong> on
+        a related-party row when the target bank or expense account cannot be inferred.</p>
+      <p>Existing single-account mappings continue to work after upgrade until both new accounts are set.
+        Business Units move to the separate table. Posted entries and balances are not changed;
+        ask your accountant to reconcile old balances before changing accounts.</p>
 
       <h3 style="font-size:15px;font-weight:700;margin:24px 0 6px;">Site-wide behaviour switches</h3>
       <table class="field-table">

@@ -1,4 +1,4 @@
-"""Branch as a mandatory Accounting Dimension.
+"""Branch as an optional Accounting Dimension with per-company enforcement.
 
 ERPNext enforces mandatory dimensions at the GL-posting layer: with
 `mandatory_for_bs` and `mandatory_for_pl` set on a company's row, every Balance

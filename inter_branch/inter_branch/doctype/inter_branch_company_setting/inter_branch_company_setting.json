@@ -54,8 +54,8 @@
    "options": "Branch"
   },
   {
-   "default": "1",
-   "description": "Mark Branch mandatory for Balance Sheet and P&L accounts on this company.",
+   "default": "0",
+   "description": "Optional: require Branch for Balance Sheet and P&L postings in this company. Unchecked by default.",
    "fieldname": "enforce_branch_dimension",
    "fieldtype": "Check",
    "label": "Enforce Branch Dimension"

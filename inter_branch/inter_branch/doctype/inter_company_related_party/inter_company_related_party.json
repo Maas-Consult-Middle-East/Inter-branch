@@ -7,63 +7,127 @@
  "engine": "InnoDB",
  "field_order": [
   "company",
-  "related_party_account",
   "related_company",
-  "business_unit",
-  "column_break_party",
+  "due_from_account",
+  "due_to_account",
+  "section_from_party",
+  "due_from_party_type",
+  "due_from_party",
+  "section_to_party",
+  "due_to_party_type",
+  "due_to_party",
+  "section_legacy",
+  "related_party_account",
   "party_type",
-  "party"
+  "party",
+  "business_unit"
  ],
  "fields": [
   {
    "fieldname": "company",
-   "fieldtype": "Link",
-   "in_list_view": 1,
    "label": "Company",
-   "options": "Company",
-   "reqd": 1
-  },
-  {
-   "fieldname": "related_party_account",
    "fieldtype": "Link",
-   "in_list_view": 1,
-   "label": "Related Party Account",
-   "options": "Account",
+   "options": "Company",
    "reqd": 1,
-   "description": "Ledger in this Company that holds the balance with the Related Company."
+   "in_list_view": 1,
+   "columns": 2
   },
   {
    "fieldname": "related_company",
-   "fieldtype": "Link",
-   "in_list_view": 1,
    "label": "Related Company",
-   "options": "Company",
-   "reqd": 1
-  },
-  {
-   "fieldname": "business_unit",
    "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1,
    "in_list_view": 1,
-   "label": "Business Unit",
-   "options": "Business Unit",
-   "description": "The Related Company's Business Unit in a Business Unit Allocation. A Journal Entry line using such an allocation has that share moved onto the Related Party Account."
+   "columns": 2
   },
   {
-   "fieldname": "column_break_party",
-   "fieldtype": "Column Break"
+   "fieldname": "due_from_account",
+   "label": "Due From Account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "in_list_view": 1,
+   "columns": 3,
+   "description": "Asset ledger in Company for amounts owed by Related Company."
+  },
+  {
+   "fieldname": "due_to_account",
+   "label": "Due To Account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "in_list_view": 1,
+   "columns": 3,
+   "description": "Liability ledger in Company for amounts owed to Related Company."
+  },
+  {
+   "fieldname": "section_from_party",
+   "label": "Due From Party Details",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "due_from_party_type",
+   "label": "Due From Party Type",
+   "fieldtype": "Link",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "due_from_party",
+   "label": "Due From Party",
+   "fieldtype": "Dynamic Link",
+   "options": "due_from_party_type"
+  },
+  {
+   "fieldname": "section_to_party",
+   "label": "Due To Party Details",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "due_to_party_type",
+   "label": "Due To Party Type",
+   "fieldtype": "Link",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "due_to_party",
+   "label": "Due To Party",
+   "fieldtype": "Dynamic Link",
+   "options": "due_to_party_type"
+  },
+  {
+   "fieldname": "section_legacy",
+   "label": "Previous Single-account Mapping",
+   "fieldtype": "Section Break",
+   "depends_on": "eval:doc.related_party_account",
+   "description": "Used until both Due From and Due To are configured. Existing balances and posted entries are not moved."
+  },
+  {
+   "fieldname": "related_party_account",
+   "label": "Legacy Related Party Account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "read_only": 1
   },
   {
    "fieldname": "party_type",
+   "label": "Legacy Party Type",
    "fieldtype": "Link",
-   "label": "Party Type",
    "options": "DocType",
-   "description": "Only needed when the Related Party Account is a Receivable or Payable account."
+   "read_only": 1
   },
   {
    "fieldname": "party",
+   "label": "Legacy Party",
    "fieldtype": "Dynamic Link",
-   "label": "Party",
-   "options": "party_type"
+   "options": "party_type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "business_unit",
+   "label": "Legacy Business Unit",
+   "fieldtype": "Link",
+   "options": "Business Unit",
+   "hidden": 1,
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,

@@ -135,3 +135,48 @@ class TestProrate(unittest.TestCase):
 		shares = _prorate(100, [1, 1, 1])
 		self.assertEqual(shares, [33.33, 33.33, 33.34])
 		self.assertEqual(round(sum(shares), 2), 100)
+
+
+class TestMirrorSubmission(unittest.TestCase):
+	def test_mirror_submits_with_recursion_guard_and_system_permissions(self):
+		self._run_submission()
+
+	def test_submission_failure_propagates_to_source(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "Target validation failed"):
+			self._run_submission(frappe.ValidationError("Target validation failed"))
+
+	def _run_submission(self, failure=None):
+		from unittest.mock import MagicMock, patch
+		from contextlib import ExitStack
+		from inter_branch.core import inter_company as module
+
+		doc = frappe._dict(company="Kairoos", posting_date="2027-01-02", doctype="Journal Entry",
+			name="SOURCE-1", user_remark="Shared cost")
+		je = MagicMock()
+		je.flags = frappe._dict()
+		je.name = "MIRROR-1"
+		def submit():
+			self.assertTrue(je.flags.skip_inter_company_mirror)
+			self.assertTrue(je.flags.ignore_permissions)
+			self.assertTrue(module._skip(je))
+			je.insert.assert_called_once_with(ignore_permissions=True)
+			if failure:
+				raise failure
+		je.submit.side_effect = submit
+		legs = plan([leg(1, "Software Expenses - K", debit=700),
+			leg(2, "Related Party - Allo - K", debit=300), leg(3, "Bank - K", credit=1000)])
+		with ExitStack() as stack:
+			for target, kwargs in [
+				("_plan", {"return_value": legs}),
+				("frappe.get_meta", {}),
+				("frappe.get_cached_value", {"return_value": "Main - A"}),
+				("ib_config.get_bridge_branch", {"return_value": None}),
+				("ib_journal._new_journal_entry", {"return_value": je}),
+				("ib_journal._add_leg", {}),
+				("frappe.msgprint", {}),
+				("frappe.utils.get_link_to_form", {"return_value": "MIRROR-1"}),
+				("_", {"side_effect": lambda text: text}),
+			]:
+				stack.enter_context(patch(f"inter_branch.core.inter_company.{target}", **kwargs))
+			module.post_related_party_mirrors(doc)
+		je.submit.assert_called_once()

@@ -1,5 +1,7 @@
 # Inter Branch
 
+For everyday setup and use, see the [Simple User Manual](USER_MANUAL.md).
+
 Inter-branch receivables, payables, stock transfers and service settlements for
 ERPNext v15+. A Frappe app requiring Business Unit Allocation: install it on a site that runs a
 single company with several branches and needs each branch's books to stand up
@@ -102,8 +104,8 @@ bench --site <site> install-app inter_branch
    cost centres. Point the **Due-from** and **Due-to** account heads at your
    own chart, or leave them blank and the app creates them under the
    configured parent groups on first use and writes them back to the record.
-3. Enable **Enforce Branch Dimension** on the company row once every warehouse
-   is mapped. It marks Branch mandatory for Balance Sheet and P&L accounts at
+3. Branch is optional by default. Enable **Enforce Branch Dimension** on the
+   company row only if every posting must carry a branch. It marks Branch mandatory for Balance Sheet and P&L accounts at
    the GL-posting layer, which is what makes branch statements trustworthy —
    and what blocks postings that would be untraceable.
 
@@ -153,3 +155,47 @@ branches and a chart of accounts; they are not in this repo yet.
 
 Proprietary — © Enfono Technologies. See `license.txt`.
 # Inter-branch
+
+## Automatic inter-company entries
+
+Submitting a Journal Entry with configured related-party allocations automatically
+submits its mirror Journal Entries in the related companies. Target-company
+validation still applies; failures prevent the source submission. Cancelling the
+source cancels its submitted mirrors. Existing draft mirrors are not auto-submitted.
+
+Existing Branch enforcement settings are preserved on upgrade. To make Branch
+optional for an existing enabled company, uncheck **Enforce Branch Dimension** in
+its Inter Branch Settings company row and save.
+
+## Company account configuration
+
+In **Inter Branch Settings → Inter-Company Configuration**, choose **Configure
+Company** and fill **Company Accounts** with one row per related company:
+**Due From Account** (Asset) and **Due To Account** (Liability). Use **Add Other
+Companies** to populate rows without creating ledger accounts. Fill the reverse
+company's row too before saving. Company selection filters only the view; all
+rows remain in the saved settings.
+
+Use the separate **Business Unit Mapping** table for Company / Business Unit /
+Related Company. Multiple units share the same account pair. Expand an account
+row for separate receivable/payable party details when required.
+
+Allocated shared expenses and their credit reversals use Due From. Manual entries
+use whichever configured account the accountant selects. Mirroring pairs Due From
+with Due To regardless of debit/credit sign, so repayments reduce the original
+balance. Expense account matching and **Related Company Account** overrides still
+work as before.
+
+Run `bench --site <site> migrate` after deployment. The migration preserves legacy
+accounts and parties, consolidates repeated pairs, and separates Business Unit
+mappings. It does not reclassify balances or change posted Journal Entries. Legacy
+single-account behavior continues until both directional accounts are configured.
+Reconcile outstanding legacy balances before switching accounts. Back up the site
+before migrating; a code rollback alone cannot restore the old table layout.
+
+Isolated accounting regression checks (no database writes), from the bench root:
+
+```bash
+env/bin/python apps/inter_branch/scripts/run_account_tests.py
+node apps/inter_branch/scripts/test_settings_ui.cjs
+```

@@ -1,8 +1,8 @@
 """Inter-company mirroring of Journal Entries through Related Party Accounts.
 
-Each company keeps one Related Party Account per related company (Inter Branch
-Settings → Related Party Accounts), optionally tied to the related company's
-Business Unit. Two steps:
+Each company maps its related companies to Due From (Asset) and Due To
+(Liability) accounts in Inter Branch Settings. Business Unit mappings are separate.
+Existing single-account configurations remain supported after migration. Two steps:
 
 1. **Split** (before validate). A line that picks a Business Unit Allocation
    whose matrix names a related company's Business Unit is turned into explicit
@@ -15,8 +15,8 @@ Business Unit. Two steps:
    The allocation is consumed, so saving again does not split again, and the
    Business Unit Allocation app sees plain Business Unit lines afterwards.
 
-2. **Mirror** (on submit). Every Related Party leg gets a *draft* Journal Entry
-   in the related company, for its accountants to review and submit:
+2. **Mirror** (on submit). Every Related Party leg gets a submitted system Journal
+   Entry in the related company, in the same transaction as the source:
 
        Allo:  Dr Software Expenses - A          300
               Cr Related Party - Kairoos - A    300
@@ -41,6 +41,7 @@ from frappe.utils import flt
 
 from inter_branch.core import config as ib_config
 from inter_branch.core import journal as ib_journal
+from inter_branch.core.inter_company_config import account_roles, allocation_account, mirror_account
 
 OVERRIDE_FIELD = "custom_inter_company_account"
 NATIVE_INTER_COMPANY = "Inter Company Journal Entry"
@@ -91,11 +92,18 @@ def split_related_party_allocations(doc, method=None) -> None:
 	"""Journal Entry.before_validate — see module docstring, step 1."""
 	if _skip(doc) or not frappe.get_meta("Journal Entry Account").has_field(BU_ALLOCATION_FIELD):
 		return
-	units = {
-		row.business_unit: row
-		for row in related_party_rows()
-		if row.company == doc.company and row.get("business_unit")
-	}
+	settings = ib_config.get_settings()
+	if not settings.enabled:
+		return
+	pairs = {row.related_company: row for row in related_party_rows() if row.company == doc.company}
+	units = {}
+	for mapping in settings.get("business_unit_mappings") or []:
+		if mapping.company != doc.company:
+			continue
+		if mapping.related_company not in pairs:
+			frappe.throw(_("Business Unit {0}: Company Accounts mapping is missing for {1}.").format(
+				mapping.business_unit, mapping.related_company))
+		units[mapping.business_unit] = pairs[mapping.related_company]
 	if not units:
 		return
 
@@ -154,10 +162,8 @@ def _split_row(doc, row, matrix: list[tuple[str, float]], units: dict) -> None:
 
 		setting = units.get(unit)
 		if setting:
-			line.account = setting.related_party_account
+			_role, line.account, line.party_type, line.party = allocation_account(setting)
 			line.account_currency = frappe.get_cached_value("Account", line.account, "account_currency")
-			line.party_type = setting.party_type
-			line.party = setting.party
 			line.set(OVERRIDE_FIELD, _map_account(source_account, setting.related_company))
 
 
@@ -178,7 +184,11 @@ def plan_mirrors(
 	Each leg is {account, side, amount, party_type, party, business_unit}. Pure apart
 	from the two lookups, so the allocation rules are unit-testable without a chart.
 	"""
-	own = {row.related_party_account: row for row in related_parties if row.company == company}
+	own = {
+		account: (row, role)
+		for row in related_parties if row.company == company
+		for role, account, _party_type, _party in account_roles(row)
+	}
 	reverse = {row.company: row for row in related_parties if row.related_company == company}
 
 	peers = [
@@ -189,8 +199,8 @@ def plan_mirrors(
 	plan: dict[str, list[dict]] = {}
 	for row in rows:
 		override = row.get(OVERRIDE_FIELD)
-		setting = own.get(row.account)
-		if not setting:
+		configured = own.get(row.account)
+		if not configured:
 			if override:
 				frappe.throw(
 					_("Row {0}: Related Company Account is only used on a Related Party Account line.").format(
@@ -200,6 +210,7 @@ def plan_mirrors(
 				)
 			continue
 
+		setting, source_role = configured
 		net = _net(row)
 		if abs(net) < 0.005:
 			continue
@@ -212,6 +223,7 @@ def plan_mirrors(
 				title=_("Missing Reverse Related Party"),
 			)
 
+		counter_account, counter_party_type, counter_party = mirror_account(counter, source_role)
 		amount = flt(abs(net), 2)
 		party_side, offset_side = ("credit", "debit") if net > 0 else ("debit", "credit")
 
@@ -248,11 +260,11 @@ def plan_mirrors(
 		unit = row.get(BU_FIELD)
 		legs = plan.setdefault(target, [])
 		legs.append({
-			"account": counter.related_party_account,
+			"account": counter_account,
 			"side": party_side,
 			"amount": amount,
-			"party_type": counter.party_type,
-			"party": counter.party,
+			"party_type": counter_party_type,
+			"party": counter_party,
 			"business_unit": unit,
 		})
 		legs.extend(
@@ -304,7 +316,7 @@ def validate_related_party_legs(doc, method=None) -> None:
 
 
 def post_related_party_mirrors(doc, method=None) -> None:
-	"""Journal Entry.on_submit — leave one draft mirror Journal Entry per related company."""
+	"""Journal Entry.on_submit — submit one system mirror per related company."""
 	has_unit = frappe.get_meta("Journal Entry Account").has_field(BU_FIELD)
 	for target, legs in _plan(doc).items():
 		cost_center = frappe.get_cached_value("Company", target, "cost_center")
@@ -325,9 +337,10 @@ def post_related_party_mirrors(doc, method=None) -> None:
 				je.accounts[-1].set(BU_FIELD, leg["business_unit"])
 
 		je.flags.skip_inter_branch_injection = True
-		je.insert(ignore_permissions=True)
+		je.flags.skip_inter_company_mirror = True
+		ib_journal._submit(je)
 		frappe.msgprint(
-			_("Draft inter-company Journal Entry {0} created in {1}.").format(
+			_("Inter-company Journal Entry {0} submitted in {1}.").format(
 				frappe.utils.get_link_to_form("Journal Entry", je.name), target
 			),
 			alert=True,
